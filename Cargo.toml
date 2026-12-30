@@ -1,0 +1,16 @@
+[package]
+name = "terjemah"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Small offline translator CLI (tinytranslate) — download only the languages you need"
+
+[dependencies]
+# Vendored (source only, 828K) so installs don't clone tinytranslate's
+# 1.4 GB model repository. Upstream: github.com/dkaraush/tinytranslate
+tinytranslate = { path = "vendor/tinytranslate" }
+flate2 = "1"
+
+[profile.release]
+opt-level = 3
+strip = true
