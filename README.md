@@ -15,6 +15,10 @@ Indonesian (`id`) and Javanese (`jv`).
 cargo install --git https://github.com/PatrickNoFilter/terjemah
 ```
 
+Android: see [`android/`](android/) — a 1.9 MB APK with no bundled
+languages; pick any of the 82 languages in the app and the packs download
+on first use, then translation is offline.
+
 ## Use
 
 ```sh

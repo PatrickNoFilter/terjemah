@@ -6,7 +6,7 @@ license = "Apache-2.0"
 description = "Vendored tinytranslate (dkaraush, Apache-2.0) at commit 7a5531ca12c0712394664dd7dc9f94d888c9a6c5 — source only, no model files"
 
 [lib]
-crate-type = ["rlib"]
+crate-type = ["rlib", "staticlib"]
 
 [features]
 default = ["std"]
