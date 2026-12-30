@@ -15,9 +15,13 @@ Indonesian (`id`) and Javanese (`jv`).
 cargo install --git https://github.com/PatrickNoFilter/terjemah
 ```
 
-Android: see [`android/`](android/) — a 1.9 MB APK with no bundled
+Android: see [`android/`](android/) — a 3.7 MB APK with no bundled
 languages; pick any of the 82 languages in the app and the packs download
-on first use, then translation is offline.
+on first use, then translation is offline. It also does **live speech
+translation** (TinyASR): speak the source language and the transcript +
+translation update as you talk. Speech packs (~30 MiB per language group,
+from Hugging Face `TelegramMessenger/TinyASR`) also download on first use;
+languages without a speech model (e.g. Javanese) say so in the app.
 
 ## Use
 

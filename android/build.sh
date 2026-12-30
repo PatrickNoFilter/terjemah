@@ -19,7 +19,12 @@ echo "== cargo tinytranslate aarch64 =="
 (cd "$TT_SRC" && CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$CLANG" CARGO_BUILD_JOBS=2 \
   cargo build --release --features c-api --target aarch64-linux-android 2>&1 | tail -2)
 STATICLIB="$TT_SRC/target/aarch64-linux-android/release/libtinytranslate.a"
-ls -la "$STATICLIB"
+ASR_SRC="$(cd ../vendor/tinyasr && pwd)"
+echo "== cargo tinyasr aarch64 =="
+(cd "$ASR_SRC" && CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$CLANG" CARGO_BUILD_JOBS=2 \
+  cargo build --release --features c-api --target aarch64-linux-android 2>&1 | tail -2)
+ASR_LIB="$ASR_SRC/target/aarch64-linux-android/release/libtinyasr.a"
+ls -la "$STATICLIB" "$ASR_LIB"
 
 rm -rf build
 mkdir -p build/compiled build/classes build/dex build/lib/arm64-v8a dist
@@ -28,7 +33,10 @@ echo "== JNI libterjemah.so =="
 "$CLANG" -O2 -fPIC -shared -Wl,-z,max-page-size=16384 \
   -I "$TT_SRC/include" \
   -o build/lib/arm64-v8a/libterjemah.so jni/terjemah_jni.c "$STATICLIB" -lm -ldl
-"$NDK/llvm-strip" build/lib/arm64-v8a/libterjemah.so
+"$CLANG" -O2 -fPIC -shared -Wl,-z,max-page-size=16384 \
+  -I "$ASR_SRC/include" \
+  -o build/lib/arm64-v8a/libasr.so jni/asr_jni.c "$ASR_LIB" -lm -ldl
+"$NDK/llvm-strip" build/lib/arm64-v8a/libterjemah.so build/lib/arm64-v8a/libasr.so
 ls -la build/lib/arm64-v8a/
 
 echo "== aapt2 compile/link (no assets — no bundled languages) =="
@@ -45,7 +53,7 @@ javac -encoding UTF-8 -source 8 -target 8 -classpath "$ANDROID_JAR" \
 
 cp build/unsigned.apk build/with-dex.apk
 (cd build/dex && zip -q ../with-dex.apk classes.dex)
-(cd build && zip -q -0 with-dex.apk lib/arm64-v8a/libterjemah.so)
+(cd build && zip -q -0 with-dex.apk lib/arm64-v8a/libterjemah.so lib/arm64-v8a/libasr.so)
 "$BT34/zipalign" -f -p 4 build/with-dex.apk build/aligned.apk
 
 if [ ! -f keystore.jks ]; then
