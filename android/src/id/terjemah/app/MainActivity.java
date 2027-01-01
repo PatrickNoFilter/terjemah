@@ -91,6 +91,7 @@ public class MainActivity extends Activity {
     private final StringBuilder committed = new StringBuilder();
     private volatile String partial = "";
     private volatile String lastQueued = "", pendingText = null;
+    private volatile long lastPartialQueueMs = 0;
     private volatile boolean translating = false;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
@@ -382,6 +383,16 @@ public class MainActivity extends Activity {
             String full;
             synchronized (committed) { full = committed.toString(); }
             if (full.trim().length() > 0) queueTranslate(src, clean(full), false);
+        } else if (partial.trim().length() > 0) {
+            // Live-translate the unstable tail too (throttled): waiting for a
+            // commit can leave a long sentence untranslated for many seconds.
+            long now = System.currentTimeMillis();
+            if (now - lastPartialQueueMs >= 800) {
+                lastPartialQueueMs = now;
+                String full;
+                synchronized (committed) { full = committed.toString(); }
+                queueTranslate(src, clean(full + " " + partial), false);
+            }
         }
     }
 
