@@ -271,7 +271,16 @@ public class MainActivity extends Activity {
             coreReady = true;
         }
         setStatus(src + " → " + tgt + " ready (offline)");
-        return nativeTranslate(src, tgt, text, html, beam);
+        if (html || text.length() <= 280)
+            return guardRepetition(nativeTranslate(src, tgt, text, html, beam));
+        // Long input degenerates into repetition loops; translate per sentence.
+        StringBuilder out = new StringBuilder();
+        for (String sentence : text.split("(?<=[.!?。！？])\\s+")) {
+            if (sentence.trim().length() == 0) continue;
+            if (out.length() > 0) out.append(' ');
+            out.append(guardRepetition(nativeTranslate(src, tgt, sentence, false, beam)));
+        }
+        return out.toString();
     }
 
     // ---------- live translation (tinyasr streaming) ----------
@@ -362,18 +371,18 @@ public class MainActivity extends Activity {
                 JSONObject ev = events.getJSONObject(i);
                 String type = ev.optString("type");
                 if ("commit".equals(type)) {
-                    synchronized (committed) { appendWords(committed, ev.optJSONArray("words")); }
+                    synchronized (committed) { appendWords(committed, ev.optJSONArray("words"), src); }
                     partial = ""; changed = true;
                 } else if ("replace".equals(type)) {
                     synchronized (committed) {
                         committed.setLength(0);
-                        appendWords(committed, ev.optJSONArray("words"));
+                        appendWords(committed, ev.optJSONArray("words"), src);
                     }
                     partial = ""; changed = true;
                 } else if ("partial".equals(type)) {
                     StringBuilder sb = new StringBuilder();
-                    appendWords(sb, ev.optJSONArray("open"));
-                    appendWords(sb, ev.optJSONArray("tail"));
+                    appendWords(sb, ev.optJSONArray("open"), src);
+                    appendWords(sb, ev.optJSONArray("tail"), src);
                     partial = sb.toString();
                 }
             }
@@ -396,14 +405,43 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void appendWords(StringBuilder sb, JSONArray words) throws Exception {
+    private void appendWords(StringBuilder sb, JSONArray words, String lang) throws Exception {
         if (words == null) return;
+        // Syllable/character-token languages: ASR emits one token per
+        // syllable; joining with spaces destroys translation (repetition
+        // loops). Join tight; the translator handles unspaced text well.
+        boolean tight = lang.equals("ko") || lang.equals("ja") || lang.equals("zh")
+                || lang.equals("yue") || lang.equals("th") || lang.equals("lo")
+                || lang.equals("my") || lang.equals("km");
         for (int i = 0; i < words.length(); i++) {
             String w = words.getJSONObject(i).optString("text");
             if (w.length() == 0) continue;
-            if (sb.length() > 0 && !w.equals("\n") && !w.equals("\n\n")) sb.append(' ');
+            if (!tight && sb.length() > 0 && !w.equals("\n") && !w.equals("\n\n")) sb.append(' ');
             sb.append(w);
+            if (tight && (w.endsWith(".") || w.endsWith("!") || w.endsWith("?"))) sb.append(' ');
         }
+    }
+
+    /** Cut a degenerate repetition loop ("x, x, x, x, ...") if one starts. */
+    private String guardRepetition(String s) {
+        String[] w = s.split("\\s+");
+        for (int n = 1; n <= 4; n++) {
+            for (int i = 0; i + n * 4 <= w.length; i++) {
+                boolean loop = true;
+                for (int r = 1; r < 4 && loop; r++)
+                    for (int k = 0; k < n; k++)
+                        if (!w[i + k].equals(w[i + r * n + k])) { loop = false; break; }
+                if (loop) {
+                    StringBuilder sb = new StringBuilder();
+                    for (int j = 0; j < i + n * 2 && j < w.length; j++) {
+                        if (sb.length() > 0) sb.append(' ');
+                        sb.append(w[j]);
+                    }
+                    return sb.toString() + " …";
+                }
+            }
+        }
+        return s;
     }
 
     private String clean(String s) {
