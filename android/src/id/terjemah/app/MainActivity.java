@@ -73,12 +73,32 @@ public class MainActivity extends Activity {
 
     private static final String BASE =
         "https://raw.githubusercontent.com/dkaraush/tinytranslate/main/models/";
+    // Sorted by display name; LANGS[i] is the pack code for LANG_NAMES[i].
     private static final String[] LANGS = {
-        "af","am","ar","as","az","ba","be","bg","bn","bs","ca","cs","cy","da","de","el","en",
-        "es","et","fa","fi","fr","gl","gu","he","hi","hr","hu","hy","id","is","it","ja","jv",
-        "ka","kk","km","kn","ko","ku","ky","lo","lt","lv","mk","ml","mn","mr","ms","mt","my",
-        "ne","nl","no","or","pa","pl","ps","pt","ro","ru","si","sk","sl","so","sq","sr","sv",
-        "ta","te","tg","th","tk","tl","tr","tt","uk","ur","uz","vi","yue","zh"
+        "af","sq","am","ar","hy","as","az","ba",
+        "be","bn","bs","bg","my","yue","ca","zh",
+        "hr","cs","da","nl","en","et","fi","fr",
+        "gl","ka","de","el","gu","he","hi","hu",
+        "is","id","it","ja","jv","kn","kk","km",
+        "ko","ku","ky","lo","lv","lt","mk","ms",
+        "ml","mt","mr","mn","ne","no","or","ps",
+        "fa","pl","pt","pa","ro","ru","sr","si",
+        "sk","sl","so","es","sv","tl","tg","ta",
+        "tt","te","th","tr","tk","uk","ur","uz",
+        "vi","cy"
+    };
+    private static final String[] LANG_NAMES = {
+        "Afrikaans","Albanian","Amharic","Arabic","Armenian","Assamese","Azerbaijani","Bashkir",
+        "Belarusian","Bengali","Bosnian","Bulgarian","Burmese","Cantonese","Catalan","Chinese",
+        "Croatian","Czech","Danish","Dutch","English","Estonian","Finnish","French",
+        "Galician","Georgian","German","Greek","Gujarati","Hebrew","Hindi","Hungarian",
+        "Icelandic","Indonesian","Italian","Japanese","Javanese","Kannada","Kazakh","Khmer",
+        "Korean","Kurdish","Kyrgyz","Lao","Latvian","Lithuanian","Macedonian","Malay",
+        "Malayalam","Maltese","Marathi","Mongolian","Nepali","Norwegian","Odia","Pashto",
+        "Persian","Polish","Portuguese","Punjabi","Romanian","Russian","Serbian","Sinhala",
+        "Slovak","Slovenian","Somali","Spanish","Swedish","Tagalog","Tajik","Tamil",
+        "Tatar","Telugu","Thai","Turkish","Turkmen","Ukrainian","Urdu","Uzbek",
+        "Vietnamese","Welsh"
     };
 
     private TextView status, output, transcriptView;
@@ -169,7 +189,9 @@ public class MainActivity extends Activity {
 
     private Spinner spinner() {
         Spinner s = new Spinner(this);
-        s.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, LANGS));
+        String[] display = new String[LANGS.length];
+        for (int i = 0; i < LANGS.length; i++) display[i] = LANG_NAMES[i] + " (" + LANGS[i] + ")";
+        s.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, display));
         return s;
     }
 
